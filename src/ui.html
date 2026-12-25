@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HyperbolicBugma</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<div id="front" class="front">
+ <section class="front-panel title-screen" data-screen="title" aria-labelledby="coverTitle">
+  <h1 id="coverTitle">HyperbolicBugma</h1>
+  <nav class="title-actions" aria-label="标题菜单">
+   <button id="startGame">START GAME</button>
+   <button id="openData">DATA I/O</button>
+   <button id="openGuide">HOW TO PLAY</button>
+  </nav>
+ </section>
+ <section class="front-panel picker-screen" data-screen="levels" hidden aria-labelledby="selectTitle">
+  <div class="screen-heading"><h1 id="selectTitle">SELECT LEVEL</h1><button data-back>BACK</button></div>
+  <div id="levels"></div>
+ </section>
+ <section class="front-panel data-screen" data-screen="data" hidden aria-labelledby="dataTitle">
+  <div class="screen-heading"><h1 id="dataTitle">DATA I/O</h1><button data-back>BACK</button></div>
+  <p>JSON 存档包含通关成绩和可回看的录像。</p>
+  <div class="file-menu">
+   <button id="exportSave">EXPORT <span>下载存档</span></button>
+   <button id="importSave">IMPORT <span>选择文件</span></button>
+   <input type="file" id="saveFile" accept=".json,application/json" hidden>
+  </div>
+  <p id="dataMessage" role="status"></p>
+ </section>
+ <section class="front-panel data-screen" data-screen="guide" hidden aria-labelledby="guideTitle">
+  <div class="screen-heading"><h1 id="guideTitle">HOW TO PLAY</h1><button data-back>BACK</button></div>
+  <p>方向键、WASD 或点击相邻格移动。消除所有敌人，雪莉存活即可通关。</p>
+  <p>Esc 打开暂停菜单。按 H 获取提示，Z 撤销，R 重开，M 切换镜头，空格归位，Q/E 旋转。</p>
+  <p>原作 フシギ · HTML5 参考移植 4454 · 封面沿用参考版提供的素材。</p>
+ </section>
+</div>
+<main id="game" hidden>
+ <section class="scene" aria-label="棋盘">
+  <div id="board">
+   <canvas id="cv" tabindex="0" aria-label="双曲棋盘，可用方向键移动"></canvas>
+   <div class="hud"><span>关卡 <b id="title"></b></span><span>步数 <b id="steps">0</b></span><span id="invincible" title="无敌" hidden>∞</span></div>
+   <button id="openMenu" aria-label="暂停菜单">Esc</button>
+   <div id="overlay" aria-live="polite"></div>
+  </div>
+  <div id="transport" hidden>
+   <span id="eventLabel" aria-live="polite"></span>
+   <div class="actions">
+    <button id="nextEvent" disabled>下一事件 (N)</button>
+    <button id="skipEvent" disabled>完成本步</button>
+    <button id="exitDemo" hidden>退出演示</button>
+   </div>
+  </div>
+  <div class="pad" aria-label="角色移动">
+   <button data-d="0" aria-label="沿心列前进">↑</button>
+   <button data-d="3" aria-label="向左侧移">←</button>
+   <button data-d="2" aria-label="沿心列后退">↓</button>
+   <button data-d="1" aria-label="向右侧移">→</button>
+  </div>
+  <p id="log" role="status"></p>
+ </section>
+</main>
+<dialog id="pauseMenu" aria-labelledby="menuTitle">
+ <div data-pane="pause">
+  <h2 id="menuTitle">PAUSE</h2>
+  <p id="pauseLevel"></p>
+  <p class="counts">生命 <b id="hp"></b> · 敌人 <b id="enemies"></b></p>
+  <div class="menu-stack">
+   <button id="resume">继续</button>
+   <button id="menuRestart">重开 (R)</button>
+   <button id="menuUndo">撤销 (Z)</button>
+   <button id="openLevels">选关</button>
+   <button id="openSettings">设置</button>
+  </div>
+ </div>
+ <div data-pane="research" hidden>
+  <div class="menu-head"><h2 id="settingsTitle">设置</h2><button id="backSettings">返回</button></div>
+  <div class="setting">
+   <span>镜头</span><div class="actions"><button id="follow" class="selected">角色为主</button><button id="fixed">固定地图</button><button id="home">全图</button><button id="center">归位</button></div>
+  </div>
+  <label class="setting">精灵动画 <input type="checkbox" id="spriteMotion" checked></label>
+  <label class="setting">画质 <select id="renderQuality"><option value="auto">均衡</option><option value="native">原生</option><option value="low">省资源</option></select></label>
+  <details><summary>游玩辅助</summary>
+   <p id="leveldesc"></p>
+   <div class="actions">
+    <button id="hint">提示 (H)</button><button id="redo">重做 (Y)</button>
+    <button id="playSol">演示解法</button><button id="showSol">查看最短解</button>
+    <button id="menuData">存档</button><button id="menuExitDemo" hidden>退出演示</button>
+   </div>
+   <p id="solution" hidden></p>
+  </details>
+  <details><summary>调试</summary>
+   <div class="actions">
+    <select id="practice" aria-label="规则试验"><option value="">选择试验</option></select>
+    <button id="runPractice" disabled>执行本例输入</button>
+   </div>
+   <p>有效心列 <b id="stack">—</b> · 最短步数 <b id="optimal">—</b></p>
+   <div class="actions"><button id="normal" class="selected">正常</button><button id="slow">慢速</button><button id="stepMode">单步</button><button id="focusEvent" disabled>定位事件</button></div>
+   <div class="visual-options">
+    <label><input type="checkbox" id="preview">扫掠预览</label>
+    <label><input type="checkbox" id="ids">格子编号</label>
+    <label><input type="checkbox" id="entityLabels">实体名称</label>
+    <label><input type="checkbox" id="flatSprites">平面精灵对照</label>
+    <label><input type="checkbox" id="gridLines">清晰格边</label>
+    <label><input type="checkbox" id="dungeonLight">地牢光照</label>
+    <label><input type="checkbox" id="deathFX" checked>战斗特效</label>
+    <label>渲染 <select id="renderBackend"><option value="auto">自动</option><option value="gpu">WebGL 实验</option><option value="cpu">Canvas</option></select></label>
+   </div>
+   <small id="renderInfo"></small>
+  </details>
+ </div>
+</dialog>
+<script>/*DATA*/</script><script>/*ENGINE*/</script><script>/*SPRITES*/</script><script>
+'use strict';
+/*BOARD*/
+/*SESSION*/
+/*SAVES*/
+/*CLIENT*/
+</script></body></html>

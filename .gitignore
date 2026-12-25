@@ -1,0 +1,18 @@
+/*
+!/.gitignore
+!/README.md
+!/index.html
+!/build.py
+!/assets/
+!/src/
+!/data/
+
+# Generated files and local editor caches
+**/__pycache__/
+**/*.py[cod]
+**/.DS_Store
+**/Thumbs.db
+**/.vscode/
+**/.idea/
+**/*.tmp
+**/*.log
